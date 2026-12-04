@@ -4,6 +4,8 @@
   import path from 'path';
 
   export default defineConfig({
+    // Relative asset paths so the build works under GitHub Pages' /<repo>/ subpath
+    base: './',
     plugins: [react()],
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
