@@ -7,6 +7,9 @@ import skeletonChest from './assets/treasure_opened_skeleton.png';
 import keyCursor from './assets/key.png';
 import chestOpenSound from './audios/chest_open.mp3';
 import evilLaughSound from './audios/chest_open_with_evil_laugh.mp3';
+import { UserBar } from './components/UserBar';
+import { AuthDialog, type AuthMode } from './components/AuthDialog';
+import { getCurrentUser, logout, recordGame, type PublicUser } from './lib/auth';
 
 interface Box {
   id: number;
@@ -26,6 +29,9 @@ export default function App() {
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [score, setScore] = useState(0);
   const [gameEnded, setGameEnded] = useState(false);
+  // Optional account: null means playing as a guest.
+  const [user, setUser] = useState<PublicUser | null>(() => getCurrentUser());
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
 
   const initializeGame = () => {
     // Randomly assign treasure to one box
@@ -80,6 +86,18 @@ export default function App() {
     initializeGame();
   };
 
+  // Save the finished game to the signed-in player's stats (guests aren't tracked).
+  // Runs only when gameEnded flips to true; score is final in that same render.
+  useEffect(() => {
+    if (!gameEnded || !user) return;
+    setUser(recordGame(user.username, score));
+  }, [gameEnded]);
+
+  const handleLogout = () => {
+    logout();
+    setUser(null);
+  };
+
   // Win: final score > 0, Tie: = 0, Loss: < 0 (only shown after the game ends)
   const result: GameResult | null = gameEnded
     ? score > 0 ? 'Win' : score === 0 ? 'Tie' : 'Loss'
@@ -87,6 +105,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-amber-50 to-amber-100 flex flex-col items-center justify-center p-8">
+      <UserBar user={user} onOpenAuth={setAuthMode} onLogout={handleLogout} />
+      <AuthDialog mode={authMode} onModeChange={setAuthMode} onAuthenticated={setUser} />
+
       <div className="text-center mb-8">
         <h1 className="text-4xl mb-4 text-amber-900">🏴‍☠️ Treasure Hunt Game 🏴‍☠️</h1>
         <p className="text-amber-800 mb-4">
